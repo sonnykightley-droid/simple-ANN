@@ -3,7 +3,7 @@ use std::{
     ops::{Add, AddAssign, Mul, Sub},
 };
 
-use num_traits::Zero;
+use num_traits::{One, Zero};
 use rand::{
     RngExt,
     distr::uniform::{SampleRange, SampleUniform},
@@ -70,6 +70,28 @@ impl<T: Copy> Matrix<T> {
         }
 
         Self { data, rows, cols }
+    }
+
+    pub fn eye(size: usize) -> Matrix<T>
+    where
+        T: Zero + One,
+    {
+        let mut data: Vec<T> = Vec::with_capacity(size * size);
+
+        for r in 0..size {
+            for c in 0..size {
+                match r == c {
+                    true => data.push(T::one()),
+                    false => data.push(T::zero()),
+                }
+            }
+        }
+
+        Matrix {
+            data,
+            rows: size,
+            cols: size,
+        }
     }
 
     pub fn transpose(&self) -> Self {
@@ -469,5 +491,13 @@ mod test {
         let expected = Matrix::new(vec![vec![0, 1], vec![4, 9]]).unwrap();
 
         assert_eq!(m, expected);
+    }
+
+    #[test]
+    fn eye_produces_identity() {
+        let e = Matrix::eye(3);
+        let expected = Matrix::new(vec![vec![1, 0, 0], vec![0, 1, 0], vec![0, 0, 1]]).unwrap();
+
+        assert_eq!(e, expected);
     }
 }
