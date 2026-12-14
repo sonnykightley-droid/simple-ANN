@@ -4,6 +4,10 @@ use std::{
 };
 
 use num_traits::Zero;
+use rand::{
+    RngExt,
+    distr::uniform::{SampleRange, SampleUniform},
+};
 
 #[derive(Clone)]
 pub struct Matrix<T: Copy> {
@@ -50,6 +54,22 @@ impl<T: Copy> Matrix<T> {
         }
 
         Ok(Matrix { data, rows, cols })
+    }
+
+    pub fn random<R>(rows: usize, cols: usize, range: R) -> Matrix<T>
+    where
+        T: SampleUniform,
+        R: SampleRange<T> + Clone,
+    {
+        let len = rows * cols;
+        let mut rng = rand::rng();
+        let mut data = Vec::with_capacity(len);
+
+        for _ in 0..len {
+            data.push(rng.random_range(range.clone()));
+        }
+
+        Self { data, rows, cols }
     }
 
     pub fn transpose(&self) -> Self {
@@ -212,6 +232,17 @@ mod test {
 
             assert!(res.is_err());
         }
+    }
+
+    #[test]
+    fn random_uniform_gives_random_matrix_of_expected_size() {
+        let m1 = Matrix::<f64>::random(2, 2, 0f64..1f64);
+        let m2 = Matrix::<f64>::random(2, 2, 0f64..1f64);
+
+        assert_eq!(m1.rows, 2);
+        assert_eq!(m1.cols, 2);
+        assert_eq!(m1.data.len(), 4);
+        assert_ne!(m1, m2);
     }
 
     mod transpose {
