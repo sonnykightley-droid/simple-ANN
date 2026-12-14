@@ -1,6 +1,6 @@
 use std::{
     fmt::{Debug, Display},
-    ops::{Add, AddAssign, Mul},
+    ops::{Add, AddAssign, Mul, Sub},
 };
 
 use num_traits::Zero;
@@ -85,6 +85,13 @@ impl<T: Copy> Matrix<T> {
             false => Err(MatrixError::WrongShape),
         }
     }
+
+    fn check_add_shape(&self, other: &Matrix<T>) -> Result<(), MatrixError> {
+        match self.rows == other.rows && self.cols == other.cols {
+            true => Ok(()),
+            false => Err(MatrixError::WrongShape),
+        }
+    }
 }
 
 impl<T: Copy + PartialEq> PartialEq for Matrix<T> {
@@ -95,20 +102,42 @@ impl<T: Copy + PartialEq> PartialEq for Matrix<T> {
 
 impl<T> Add for Matrix<T>
 where
-    T: Copy + PartialEq + Add<Output = T> + AddAssign,
+    T: Copy + PartialEq + Add<Output = T>,
 {
     type Output = Result<Matrix<T>, MatrixError>;
 
     fn add(self, rhs: Self) -> Self::Output {
-        if (self.rows, self.cols) != (rhs.rows, rhs.cols) {
-            return Err(MatrixError::WrongShape);
-        }
+        self.check_add_shape(&rhs)?;
 
         let data = self
             .data
             .iter()
             .zip(rhs.data.iter())
             .map(|(&l, &r)| l + r)
+            .collect();
+
+        Ok(Matrix {
+            data,
+            rows: self.rows,
+            cols: self.cols,
+        })
+    }
+}
+
+impl<T> Sub for Matrix<T>
+where
+    T: Copy + Sub<Output = T>,
+{
+    type Output = Result<Matrix<T>, MatrixError>;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        self.check_add_shape(&rhs)?;
+
+        let data = self
+            .data
+            .iter()
+            .zip(rhs.data.iter())
+            .map(|(&l, &r)| l - r)
             .collect();
 
         Ok(Matrix {
@@ -146,6 +175,20 @@ where
             cols: rhs.cols,
             data,
         })
+    }
+}
+
+impl<T: Copy + Mul<T, Output = T>> Mul<T> for Matrix<T> {
+    type Output = Matrix<T>;
+
+    fn mul(self, rhs: T) -> Self::Output {
+        let data = self.data.iter().map(|v| *v * rhs).collect::<Vec<T>>();
+
+        Matrix {
+            rows: self.rows,
+            cols: self.cols,
+            data,
+        }
     }
 }
 
@@ -286,6 +329,31 @@ mod test {
         }
     }
 
+    mod sub {
+        use super::*;
+
+        #[test]
+        fn subtracts_two_matrices_of_same_shape() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m2 = Matrix::new(vec![vec![4, 5], vec![6, 7]]).unwrap();
+
+            let diff = (m2 - m1).unwrap();
+            let expected = Matrix::new(vec![vec![4, 4], vec![4, 4]]).unwrap();
+
+            assert_eq!(diff, expected);
+        }
+
+        #[test]
+        fn errors_for_mismatched_shape() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m2 = Matrix::new(vec![vec![0, 1], vec![2, 3], vec![4, 5]]).unwrap();
+
+            let res = m1 - m2;
+
+            assert!(res.is_err());
+        }
+    }
+
     mod mul {
         use super::*;
 
@@ -329,6 +397,15 @@ mod test {
 
             assert_eq!(res.rows, 2);
             assert_eq!(res.cols, 2);
+        }
+
+        #[test]
+        fn multiplies_by_scalar() {
+            let m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m = m * 4;
+            let expected = Matrix::new(vec![vec![0, 4], vec![8, 12]]).unwrap();
+
+            assert_eq!(m, expected);
         }
     }
 }
