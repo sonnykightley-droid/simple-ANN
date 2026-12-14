@@ -1,9 +1,30 @@
-use std::ops::{Add, AddAssign, Mul, Sub};
+use std::{
+    fmt::{Debug, Display},
+    ops::{Add, AddAssign, Mul},
+};
 
-pub struct Matrix<T: Copy + PartialEq + Add + Mul + Sub + AddAssign> {
+use num_traits::Zero;
+
+#[derive(Clone)]
+pub struct Matrix<T: Copy> {
     data: Vec<T>,
     rows: usize,
     cols: usize,
+}
+
+impl<T: Copy + Display> Debug for Matrix<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut out = String::new();
+
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                out.push_str(format!("{} ", self.data[r * self.rows + c]).as_str());
+            }
+            out.push('\n');
+        }
+
+        write!(f, "{}", out)
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -12,7 +33,7 @@ pub enum MatrixError {
     WrongShape,
 }
 
-impl<T: Copy + PartialEq + Add + Mul + Sub + std::ops::AddAssign<T>> Matrix<T> {
+impl<T: Copy> Matrix<T> {
     pub fn new(mut v: Vec<Vec<T>>) -> Result<Matrix<T>, MatrixError> {
         let rows = v.len();
         let cols = v[0].len();
@@ -32,8 +53,8 @@ impl<T: Copy + PartialEq + Add + Mul + Sub + std::ops::AddAssign<T>> Matrix<T> {
     }
 
     pub fn transpose(&self) -> Self {
-        let rows = self.rows;
-        let cols = self.cols;
+        let rows = self.cols;
+        let cols = self.rows;
         let mut transposed = Vec::with_capacity(self.data.len());
 
         for new_r in 0..rows {
@@ -50,8 +71,12 @@ impl<T: Copy + PartialEq + Add + Mul + Sub + std::ops::AddAssign<T>> Matrix<T> {
         }
     }
 
-    pub fn element(&self, i: usize, j: usize) -> T {
-        self.data[j * self.cols + i]
+    pub fn element(&self, row: usize, col: usize) -> Result<T, MatrixError> {
+        if row >= self.rows || col >= self.cols {
+            return Err(MatrixError::WrongShape);
+        }
+
+        Ok(self.data[row * self.cols + col])
     }
 
     fn check_mult_shape(&self, other: &Matrix<T>) -> Result<(), MatrixError> {
@@ -62,9 +87,15 @@ impl<T: Copy + PartialEq + Add + Mul + Sub + std::ops::AddAssign<T>> Matrix<T> {
     }
 }
 
+impl<T: Copy + PartialEq> PartialEq for Matrix<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.data == other.data && self.rows == other.rows && self.cols == other.cols
+    }
+}
+
 impl<T> Add for Matrix<T>
 where
-    T: Copy + PartialEq + Add<Output = T> + Mul + Sub + AddAssign,
+    T: Copy + PartialEq + Add<Output = T> + AddAssign,
 {
     type Output = Result<Matrix<T>, MatrixError>;
 
@@ -90,25 +121,30 @@ where
 
 impl<T> Mul for Matrix<T>
 where
-    T: Copy + PartialEq + Mul<Output = T> + Add + Sub + AddAssign,
+    T: Copy + Zero + Mul<Output = T> + AddAssign,
 {
     type Output = Result<Matrix<T>, MatrixError>;
 
     fn mul(self, rhs: Self) -> Self::Output {
         self.check_mult_shape(&rhs)?;
 
-        let mut data = Vec::with_capacity(self.data.len());
+        let mut data: Vec<T> = Vec::with_capacity(self.rows * rhs.cols);
 
-        for r in 0..self.rows {
-            for c in 0..self.cols {
-                data.push(self.element(c, r) * rhs.element(r, c));
+        for i in 0..self.rows {
+            for j in 0..rhs.cols {
+                let mut sum = T::zero();
+                for k in 0..self.cols {
+                    sum += self.element(i, k)? * rhs.element(k, j)?;
+                }
+
+                data.push(sum);
             }
         }
 
-        Ok(Self {
+        Ok(Matrix {
+            rows: self.rows,
+            cols: rhs.cols,
             data,
-            rows: self.cols,
-            cols: rhs.rows,
         })
     }
 }
@@ -132,6 +168,95 @@ mod test {
             let res = Matrix::new(vec![vec![0], vec![1, 2]]);
 
             assert!(res.is_err());
+        }
+    }
+
+    mod transpose {
+        use super::*;
+
+        #[test]
+        fn identity_unchanged() {
+            let m = Matrix::new(vec![vec![1, 0], vec![0, 1]]).unwrap();
+            let t = m.transpose();
+
+            assert_eq!(m, t);
+        }
+
+        #[test]
+        fn square_matrix_transposed() {
+            let m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let t = Matrix::new(vec![vec![0, 2], vec![1, 3]]).unwrap();
+
+            assert_eq!(m.transpose(), t);
+        }
+
+        #[test]
+        fn dimensions_swapped() {
+            let m = Matrix::new(vec![vec![0, 1, 2], vec![3, 4, 5]]).unwrap();
+            let t = Matrix::new(vec![vec![0, 3], vec![1, 4], vec![2, 5]]).unwrap();
+
+            assert_eq!(m.transpose(), t);
+        }
+    }
+
+    mod element {
+        use super::*;
+
+        #[test]
+        fn returns_element_in_matrix() {
+            let m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+
+            assert_eq!(m.element(0, 1).unwrap(), 1);
+        }
+
+        #[test]
+        fn errors_for_row_too_big() {
+            let m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+
+            assert!(m.element(2, 0).is_err());
+        }
+
+        #[test]
+        fn errors_for_col_too_big() {
+            let m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+
+            assert!(m.element(0, 2).is_err());
+        }
+    }
+
+    mod eq {
+        use super::*;
+
+        #[test]
+        fn same_data_same_shape_true() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m2 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+
+            assert!(m1 == m2);
+        }
+
+        #[test]
+        fn same_data_different_shape_false() {
+            let m1 = Matrix::new(vec![vec![0, 1, 2], vec![3, 4, 5]]).unwrap();
+            let m2 = Matrix::new(vec![vec![0, 1], vec![2, 3], vec![4, 5]]).unwrap();
+
+            assert!(m1 != m2);
+        }
+
+        #[test]
+        fn different_data_same_shape_false() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m2 = Matrix::new(vec![vec![1, 2], vec![3, 4]]).unwrap();
+
+            assert!(m1 != m2);
+        }
+
+        #[test]
+        fn different_data_different_shape_false() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m2 = Matrix::new(vec![vec![1, 2, 3], vec![4, 5, 6]]).unwrap();
+
+            assert!(m1 != m2);
         }
     }
 
@@ -165,13 +290,45 @@ mod test {
         use super::*;
 
         #[test]
-        fn multiplies_two_square_matrices() {
+        fn multiply_by_identity_unchanged() {
+            let m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let i = Matrix::new(vec![vec![1, 0], vec![0, 1]]).unwrap();
+
+            let res = i * m.clone();
+
+            assert_eq!(res.unwrap(), m);
+        }
+
+        #[test]
+        fn multiplies_square_matrices() {
             let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
             let m2 = Matrix::new(vec![vec![4, 5], vec![6, 7]]).unwrap();
 
-            let prod = (m1 * m2).unwrap();
+            let res = (m1 * m2).unwrap();
+            let expected = Matrix::new(vec![vec![6, 7], vec![26, 31]]).unwrap();
 
-            assert_eq!(prod.data, vec![6, 7, 26, 31]);
+            assert_eq!(res, expected);
+        }
+
+        #[test]
+        fn wrong_shape_rejected() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+            let m2 = Matrix::new(vec![vec![0, 1, 2], vec![3, 4, 5]]).unwrap();
+
+            let res = m1 * m2;
+
+            assert!(res.is_err());
+        }
+
+        #[test]
+        fn gives_correct_shape() {
+            let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3], vec![4, 5]]).unwrap();
+            let m2 = Matrix::new(vec![vec![0, 1, 2], vec![3, 4, 5]]).unwrap();
+
+            let res = (m2 * m1).unwrap();
+
+            assert_eq!(res.rows, 2);
+            assert_eq!(res.cols, 2);
         }
     }
 }
