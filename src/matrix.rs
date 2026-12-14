@@ -22,7 +22,7 @@ impl<T: Copy + Display> Debug for Matrix<T> {
 
         for r in 0..self.rows {
             for c in 0..self.cols {
-                out.push_str(format!("{} ", self.data[r * self.rows + c]).as_str());
+                out.push_str(format!("{} ", self.data[r * self.cols + c]).as_str());
             }
             out.push('\n');
         }
@@ -100,7 +100,7 @@ impl<T: Copy> Matrix<T> {
     }
 
     fn check_mult_shape(&self, other: &Matrix<T>) -> Result<(), MatrixError> {
-        match self.rows == other.cols && self.cols == other.rows {
+        match self.cols == other.rows {
             true => Ok(()),
             false => Err(MatrixError::WrongShape),
         }
@@ -412,7 +412,7 @@ mod test {
         #[test]
         fn wrong_shape_rejected() {
             let m1 = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
-            let m2 = Matrix::new(vec![vec![0, 1, 2], vec![3, 4, 5]]).unwrap();
+            let m2 = Matrix::new(vec![vec![0, 1, 2], vec![3, 4, 5], vec![6, 7, 8]]).unwrap();
 
             let res = m1 * m2;
 
@@ -437,6 +437,17 @@ mod test {
             let expected = Matrix::new(vec![vec![0, 4], vec![8, 12]]).unwrap();
 
             assert_eq!(m, expected);
+        }
+
+        #[test]
+        fn scales_a_vector() {
+            let v = Matrix::new(vec![vec![0], vec![1]]).unwrap();
+            let m = Matrix::new(vec![vec![2, 0], vec![0, 2]]).unwrap();
+
+            let res = m * v;
+            let expected = Matrix::new(vec![vec![0], vec![2]]).unwrap();
+
+            assert_eq!(res.unwrap(), expected);
         }
     }
 }
