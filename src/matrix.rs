@@ -99,6 +99,16 @@ impl<T: Copy> Matrix<T> {
         Ok(self.data[row * self.cols + col])
     }
 
+    pub fn element_wise(&mut self, function: fn(T) -> T) {
+        for v in self.data.iter_mut() {
+            *v = function(*v);
+        }
+    }
+
+    pub fn shape(&self) -> (usize, usize) {
+        (self.rows, self.cols)
+    }
+
     fn check_mult_shape(&self, other: &Matrix<T>) -> Result<(), MatrixError> {
         match self.cols == other.rows {
             true => Ok(()),
@@ -449,5 +459,15 @@ mod test {
 
             assert_eq!(res.unwrap(), expected);
         }
+    }
+
+    #[test]
+    fn element_wise_applies_function_to_every_element_in_place() {
+        let mut m = Matrix::new(vec![vec![0, 1], vec![2, 3]]).unwrap();
+
+        m.element_wise(|x: i32| x.pow(2));
+        let expected = Matrix::new(vec![vec![0, 1], vec![4, 9]]).unwrap();
+
+        assert_eq!(m, expected);
     }
 }
