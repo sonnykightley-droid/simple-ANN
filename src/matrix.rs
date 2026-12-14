@@ -56,7 +56,7 @@ impl<T: Copy> Matrix<T> {
         Ok(Matrix { data, rows, cols })
     }
 
-    pub fn random<R>(rows: usize, cols: usize, range: R) -> Matrix<T>
+    pub fn random<R>(cols: usize, rows: usize, range: R) -> Matrix<T>
     where
         T: SampleUniform,
         R: SampleRange<T> + Clone,

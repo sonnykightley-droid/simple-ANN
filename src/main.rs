@@ -5,11 +5,15 @@ fn main() {
     println!("->> weights");
     println!("{:?}", weights);
 
+    let biases = Matrix::<f64>::random(2, 1, 0f64..1f64);
+    println!("->> biases");
+    println!("{:?}", biases);
+
     let inp = Matrix::new(vec![vec![0f64], vec![1f64]]).unwrap();
     println!("->> input");
     println!("{:?}", inp);
 
-    let z1 = (weights * inp).unwrap();
+    let z1 = (weights * inp).unwrap() + biases;
 
-    println!("{:?}", z1);
+    println!("{:?}", z1.unwrap());
 }
