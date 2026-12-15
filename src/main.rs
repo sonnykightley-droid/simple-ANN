@@ -1,30 +1,42 @@
 use std::fmt::Debug;
 
-use xor_ml::{ann::network::Network, xor::generate};
+use xor_ml::{
+    ann::{
+        evolve::{EvolutionConfigs, evolve},
+        loss::square_loss,
+        network::Network,
+    },
+    xor::generate_batches,
+};
 
-fn main() {
-    let (inp, out) = generate(10);
-    let network = Network::new(vec![2, 2, 1], sigmoid);
+fn main() -> anyhow::Result<()> {
+    let network = Network::random(vec![2, 2, 1], sigmoid);
+    let config = EvolutionConfigs {
+        generation_count: 1000,
+        generation_size: 100,
+        batch_count: 10,
+        batch_size: 5,
+        random_noise_std: 0.5,
+        activation: sigmoid,
+        training_generator: generate_batches,
+        loss_function: square_loss,
+    };
 
-    for (input, output) in inp.iter().zip(out.iter()) {
-        print_labelled_value(input, "input");
+    let trained = evolve(network, config)?;
 
-        let prediction = network.forward_eval(input.clone());
-        if let Ok(pred) = prediction {
-            print_labelled_value(&pred, "prediction");
-        } else {
-            println!("FAILED TO COMPUTE");
-        }
+    let (training, label) = generate_batches(1, 1);
+    let eval = trained.forward_eval(training[0].clone())?;
+    let loss = square_loss(label[0].clone(), eval)?;
+    println!("{loss}");
 
-        print_labelled_value(output, "actual");
-    }
+    Ok(())
 }
 
 fn sigmoid(x: f64) -> f64 {
     1.0 / (1.0 - f64::exp(-x))
 }
 
-fn print_labelled_value<T: Debug>(mat: T, label: &str) {
+fn _print_labelled_value<T: Debug>(mat: T, label: &str) {
     println!("->> {label}");
     println!("{:?}", mat);
 }
