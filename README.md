@@ -30,9 +30,7 @@ a cool addition (especially for comparing learning methods).
 
 Each layer is solved using a matrix equation
 
-$$$
-X_{i+1} = W_i\vec{a}_i+\vec{b}_i
-$$$
+$X_{i+1} = W_i\vec{a}_i+\vec{b}_i$
 
 After implementing this, I saw online that some peple include the bias as an extra neuron per layer that always has an activation of 1.
 While this does seem like an elegant way to include the bias, unless noted here, I have not changed to use this.
