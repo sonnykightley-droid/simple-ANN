@@ -1,4 +1,4 @@
-use crate::matrix::{Matrix, MatrixError};
+use crate::matrix::matrix::{Matrix, MatrixError};
 
 pub struct Layer {
     weights: Matrix<f64>,
@@ -80,8 +80,6 @@ fn broadcast_col_vector(col: &Matrix<f64>, width: usize) -> Result<Matrix<f64>, 
 
 #[cfg(test)]
 mod test {
-    use crate::matrix::Matrix;
-
     use super::*;
 
     #[test]

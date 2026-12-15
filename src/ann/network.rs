@@ -1,4 +1,4 @@
-use crate::{ann::layer::Layer, matrix::Matrix};
+use crate::{ann::layer::Layer, matrix::matrix::Matrix};
 
 pub struct Network {
     layers: Vec<Layer>,
@@ -79,8 +79,6 @@ impl Network {
 
 #[cfg(test)]
 mod test {
-    use crate::{ann::layer::Layer, matrix::Matrix};
-
     use super::*;
 
     #[test]

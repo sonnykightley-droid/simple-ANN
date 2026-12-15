@@ -1,4 +1,4 @@
-use crate::{ann::network::Network, matrix::Matrix};
+use crate::{ann::network::Network, matrix::matrix::Matrix};
 
 pub struct EvolutionConfigs {
     pub generation_count: usize,

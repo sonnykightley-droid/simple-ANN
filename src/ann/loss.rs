@@ -1,4 +1,4 @@
-use crate::matrix::Matrix;
+use crate::matrix::matrix::Matrix;
 
 pub fn square_loss(predicted: Matrix<f64>, actual: Matrix<f64>) -> anyhow::Result<f64> {
     let mut diff = (actual - predicted)?;

@@ -1,6 +1,6 @@
 use rand::{Rng, RngExt, SeedableRng, rngs::StdRng};
 
-use crate::matrix::Matrix;
+use crate::matrix::matrix::Matrix;
 
 fn qualify(x1: f64, x2: f64) -> f64 {
     let right = x1 > 0.5;
