@@ -1,5 +1,6 @@
 use std::{
     fmt::{Debug, Display},
+    iter::Sum,
     ops::{Add, AddAssign, Mul, Sub},
 };
 
@@ -129,6 +130,13 @@ impl<T: Copy> Matrix<T> {
 
     pub fn shape(&self) -> (usize, usize) {
         (self.rows, self.cols)
+    }
+
+    pub fn sum(&self) -> T
+    where
+        T: Sum,
+    {
+        self.data.iter().copied().sum()
     }
 
     fn check_mult_shape(&self, other: &Matrix<T>) -> Result<(), MatrixError> {
