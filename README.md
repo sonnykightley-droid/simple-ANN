@@ -23,7 +23,7 @@ This repo includes a small implementation for matrices. This is almost certainly
 For the core matrix module the `Matrix` struct is relatively generic, but once I got into the neural network stuff I
 decided to go for just `f64` to stop my head from hurting as much.
 
-I saw a cool video where a guy implemented a way to display matrices as a heatmap in the terminal in C, this could be
+I saw a cool video where a guy implemented a way to display matrices as a heatmap in the terminal in C (richardvdoost on youtube), this could be
 a cool addition (especially for comparing learning methods).
 
 ## Neural Network
