@@ -1,19 +1,30 @@
-use xor_ml::matrix::Matrix;
+use std::fmt::Debug;
+
+use xor_ml::{ann::network::Network, xor::generate};
 
 fn main() {
-    let weights = Matrix::<f64>::random(2, 2, 0f64..1f64);
-    println!("->> weights");
-    println!("{:?}", weights);
+    let (inp, out) = generate(10);
+    let network = Network::new(vec![2, 2, 1], sigmoid);
 
-    let biases = Matrix::<f64>::random(2, 1, 0f64..1f64);
-    println!("->> biases");
-    println!("{:?}", biases);
+    for (input, output) in inp.iter().zip(out.iter()) {
+        print_labelled_value(input, "input");
 
-    let inp = Matrix::new(vec![vec![0f64], vec![1f64]]).unwrap();
-    println!("->> input");
-    println!("{:?}", inp);
+        let prediction = network.forward_eval(input.clone());
+        if let Ok(pred) = prediction {
+            print_labelled_value(&pred, "prediction");
+        } else {
+            println!("FAILED TO COMPUTE");
+        }
 
-    let z1 = (weights * inp).unwrap() + biases;
+        print_labelled_value(output, "actual");
+    }
+}
 
-    println!("{:?}", z1.unwrap());
+fn sigmoid(x: f64) -> f64 {
+    1.0 / (1.0 - f64::exp(-x))
+}
+
+fn print_labelled_value<T: Debug>(mat: T, label: &str) {
+    println!("->> {label}");
+    println!("{:?}", mat);
 }
